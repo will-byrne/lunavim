@@ -175,8 +175,8 @@ return {
   {
     -- Shows virtual-text hints for the motions available from the cursor (w, b, e, $, ^, ...).
     "tris203/precognition.nvim",
-    event = "VeryLazy",
     opts = {
+      startVisible = false,
       highlightColor = { link = "Comment" },
       targetedMotionHints = { enabled = false },
     },
