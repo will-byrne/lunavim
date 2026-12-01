@@ -71,6 +71,12 @@ return {
         auto_expand_width = false,
         mappings = { ["<space>"] = "none" },
       },
+      event_handlers = {
+        {
+          event = "file_open_requested",
+          handler = function() require("neo-tree.command").execute({ action = "close" }) end,
+        },
+      },
     },
   },
 
