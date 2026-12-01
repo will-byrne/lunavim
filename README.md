@@ -193,9 +193,10 @@ Format-on-save starts **off**:
 | `<leader>e` | File tree (neo-tree) |
 | `<leader>o` | Oil (edit the directory as a buffer) |
 | `<S-h>` / `<S-l>` | Previous / next buffer |
-| `<leader>ha`, `<C-e>`, `<leader>1`–`4` | Harpoon: add file, menu, jump to file 1–4 |
+| `<leader>ha`, `<C-e>`, `<leader>h1`–`h4` | Harpoon: add file, menu, jump to file 1–4 |
 | `<C-h/j/k/l>` | Move between windows and tmux panes |
 | `gd`, `gr`, `K`, `<leader>ca`, `<leader>cr` | LSP: definition, references, hover, code action, rename |
+| `<leader>co`, `<leader>cM`, `<leader>cu`, `<leader>cD` | TypeScript: organize imports, add missing imports, remove unused imports, fix all |
 | `<C-s>` (insert mode) | Signature help |
 | `gc` | Comment (built-in) |
 | `<leader>gg` | LazyGit |

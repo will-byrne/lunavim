@@ -22,6 +22,7 @@ opt.laststatus = 3
 opt.showtabline = 2
 opt.showmode = false
 opt.termguicolors = true
+opt.winborder = "rounded" -- default border for floats (LSP hover, signature help, ...)
 opt.mouse = "a"
 opt.scrolloff = 8
 opt.wrap = true

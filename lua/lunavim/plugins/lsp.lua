@@ -13,11 +13,13 @@ local mason_tools = {
   "clangd",
   "eslint-lsp",
   "jdtls",
+  "json-lsp",
   "lua-language-server",
   "pyright",
   "ruff",
   "rust-analyzer",
-  "typescript-language-server",
+  "vtsls",
+  "yaml-language-server",
   -- formatters
   "stylua",
   "prettierd",
@@ -26,29 +28,80 @@ local mason_tools = {
   -- linters
   "shellcheck",
   "cpplint",
-  "eslint_d",
   "selene",
   "flake8",
   "checkstyle",
   -- debuggers
   "debugpy",
+  "js-debug-adapter",
 }
 
-local inlay_hints = {
-  includeInlayEnumMemberValueHints = true,
-  includeInlayFunctionLikeReturnTypeHints = true,
-  includeInlayFunctionParameterTypeHints = true,
-  includeInlayParameterNameHints = "all",
-  includeInlayParameterNameHintsWhenArgumentMatchesName = true,
-  includeInlayPropertyDeclarationTypeHints = true,
-  includeInlayVariableTypeHints = true,
-  includeInlayVariableTypeHintsWhenTypeMatchesName = true,
+-- vtsls takes VS Code's TypeScript settings; the same block applies to JS and TS.
+local ts_settings = {
+  updateImportsOnFileMove = { enabled = "always" },
+  suggest = { completeFunctionCalls = true },
+  inlayHints = {
+    enumMemberValues = { enabled = true },
+    functionLikeReturnTypes = { enabled = true },
+    parameterNames = { enabled = "all", suppressWhenArgumentMatchesName = false },
+    parameterTypes = { enabled = true },
+    propertyDeclarationTypes = { enabled = true },
+    variableTypes = { enabled = true, suppressWhenTypeMatchesName = false },
+  },
 }
+
+-- nixd: where nixpkgs and the NixOS / home-manager option sets come from.
+-- With a flake-based system, export NH_FLAKE (or FLAKE) pointing at it and the
+-- options are read from nixosConfigurations.<hostname>. Otherwise this falls
+-- back to the classic <nixpkgs/nixos> + configuration.nix setup.
+-- An expression that doesn't evaluate (e.g. no home-manager module) only
+-- costs you those completions; nixd logs it and carries on.
+local function nixd_settings()
+  local flake = vim.env.NH_FLAKE or vim.env.FLAKE
+  local nixpkgs, system
+  if flake and flake ~= "" then
+    local f = string.format('(builtins.getFlake "%s")', vim.fn.fnamemodify(flake, ":p"):gsub("/$", ""))
+    nixpkgs = string.format("import %s.inputs.nixpkgs {}", f)
+    system = string.format('%s.nixosConfigurations."%s"', f, vim.uv.os_gethostname())
+  else
+    nixpkgs = "import <nixpkgs> {}"
+    -- NIX_PATH often has no `nixos-config` entry, so name the file directly.
+    local config = "/etc/nixos/configuration.nix"
+    system = vim.uv.fs_stat(config) and string.format("(import <nixpkgs/nixos> { configuration = %s; })", config)
+      or "(import <nixpkgs/nixos> {})"
+  end
+  return {
+    nixd = {
+      nixpkgs = { expr = nixpkgs },
+      formatting = { command = { "nixfmt" } },
+      options = {
+        nixos = { expr = system .. ".options" },
+        home_manager = { expr = system .. ".options.home-manager.users.type.getSubOptions []" },
+      },
+    },
+  }
+end
 
 local function servers()
   local s = {
     clangd = {},
     eslint = {},
+    -- JSON / YAML validation and completion from schemastore.org
+    -- (package.json, tsconfig.json, GitHub workflows, docker-compose, ...).
+    jsonls = {
+      settings = {
+        json = { schemas = require("schemastore").json.schemas(), validate = { enable = true } },
+      },
+    },
+    yamlls = {
+      settings = {
+        yaml = {
+          -- Turn off yamlls' own schema store so SchemaStore.nvim's list is used.
+          schemaStore = { enable = false, url = "" },
+          schemas = require("schemastore").yaml.schemas(),
+        },
+      },
+    },
     pyright = {},
     ruff = {},
     jdtls = {
@@ -73,16 +126,22 @@ local function servers()
         },
       },
     },
-    ts_ls = {
+    vtsls = {
       settings = {
-        javascript = { inlayHints = inlay_hints },
-        typescript = { inlayHints = inlay_hints },
+        complete_function_calls = true,
+        vtsls = {
+          -- Use the project's TypeScript from node_modules when there is one.
+          autoUseWorkspaceTsdk = true,
+          experimental = { completion = { enableServerSideFuzzyMatch = true } },
+        },
+        javascript = ts_settings,
+        typescript = ts_settings,
       },
     },
   }
   if isNixCats then
     -- nixd only makes sense where Nix exists.
-    s.nixd = {}
+    s.nixd = { settings = nixd_settings() }
     -- nixpkgs' jdtls wrapper already picks a per-project workspace dir.
     s.jdtls.cmd = { "jdtls" }
   end
@@ -107,6 +166,7 @@ return {
     "neovim/nvim-lspconfig",
     enabled = nixUtils.enableForCategory("lsp"),
     event = { "BufReadPre", "BufNewFile" },
+    dependencies = { "SchemaStore.nvim" },
     config = function()
       if not isNixCats then
         -- Run Mason setup first so its bin dir is on PATH before servers start.
@@ -117,19 +177,8 @@ return {
       local capabilities = require("blink.cmp").get_lsp_capabilities()
       capabilities.offsetEncoding = { "utf-16" }
 
-      local function bordered(handler)
-        return function(err, result, ctx, config)
-          handler(err, result, ctx, vim.tbl_extend("force", config or {}, { border = "rounded" }))
-        end
-      end
-
-      vim.lsp.config("*", {
-        capabilities = capabilities,
-        handlers = {
-          ["textDocument/hover"] = bordered(vim.lsp.handlers.hover),
-          ["textDocument/signatureHelp"] = bordered(vim.lsp.handlers.signature_help),
-        },
-      })
+      -- Hover / signature help borders come from `winborder` (lunavim.options).
+      vim.lsp.config("*", { capabilities = capabilities })
 
       for name, cfg in pairs(servers()) do
         vim.lsp.config(name, cfg)
@@ -154,6 +203,19 @@ return {
           map("gT", vim.lsp.buf.type_definition, "Type Definition")
           map("gd", vim.lsp.buf.definition, "Goto Definition")
           map("gr", vim.lsp.buf.references, "Goto References")
+
+          local client = vim.lsp.get_client_by_id(event.data.client_id)
+          if client and client.name == "vtsls" then
+            local function source_action(kind)
+              return function()
+                vim.lsp.buf.code_action({ apply = true, context = { only = { kind }, diagnostics = {} } })
+              end
+            end
+            map("<leader>co", source_action("source.organizeImports"), "Organize Imports")
+            map("<leader>cM", source_action("source.addMissingImports.ts"), "Add missing imports")
+            map("<leader>cu", source_action("source.removeUnused.ts"), "Remove unused imports")
+            map("<leader>cD", source_action("source.fixAll.ts"), "Fix all TS diagnostics")
+          end
         end,
       })
     end,
@@ -204,12 +266,9 @@ return {
         go = { "golangci-lint" },
         haskell = { "hlint" },
         java = { "checkstyle" },
-        javascript = { "eslint_d" },
-        javascriptreact = { "eslint_d" },
-        typescript = { "eslint_d" },
-        typescriptreact = { "eslint_d" },
+        -- JS/TS: ESLint runs as an LSP (`eslint` server), not here.
         lua = { "selene" },
-        nix = { "statix" },
+        nix = { "statix" }, -- nixd already reports unused bindings (what deadnix would add)
         python = { "flake8" },
       }
       vim.api.nvim_create_autocmd("BufWritePost", {
@@ -219,6 +278,17 @@ return {
         end,
       })
     end,
+  },
+
+  { "b0o/SchemaStore.nvim", name = "SchemaStore.nvim", lazy = true },
+
+  {
+    -- Rewrites TypeScript's type errors into plain English in diagnostics.
+    -- On Nix it's built from the `plugins-ts-error-translator` flake input.
+    "dmmulroy/ts-error-translator.nvim",
+    name = "ts-error-translator",
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {},
   },
 
   { "folke/trouble.nvim", cmd = "Trouble", opts = { auto_close = true } },

@@ -13,6 +13,63 @@ local function debugpy_python()
   return venv .. "/bin/python"
 end
 
+-- vscode-js-debug's DAP server: `js-debug` from nixpkgs, `js-debug-adapter` from Mason.
+local function setup_js(dap)
+  local cmd = require("nixCatsUtils").isNixCats and "js-debug" or "js-debug-adapter"
+  for _, adapter in ipairs({ "pwa-node", "node" }) do
+    dap.adapters[adapter] = {
+      type = "server",
+      host = "localhost",
+      port = "${port}",
+      executable = { command = cmd, args = { "${port}" } },
+    }
+  end
+
+  local configs = {
+    {
+      -- Node 23.6+ runs .ts files directly (type stripping), so this works for TS too.
+      type = "pwa-node",
+      request = "launch",
+      name = "Launch current file (node)",
+      program = "${file}",
+      cwd = "${workspaceFolder}",
+      sourceMaps = true,
+    },
+    {
+      type = "pwa-node",
+      request = "launch",
+      name = "Launch current file (tsx)",
+      runtimeExecutable = "npx",
+      runtimeArgs = { "tsx" },
+      program = "${file}",
+      cwd = "${workspaceFolder}",
+      sourceMaps = true,
+    },
+    {
+      type = "pwa-node",
+      request = "attach",
+      name = "Attach to process",
+      processId = function()
+        return require("dap.utils").pick_process({ filter = "node" })
+      end,
+      cwd = "${workspaceFolder}",
+      sourceMaps = true,
+    },
+    {
+      -- e.g. `node --inspect` / `npm run dev -- --inspect` on the default port.
+      type = "pwa-node",
+      request = "attach",
+      name = "Attach to localhost:9229",
+      port = 9229,
+      cwd = "${workspaceFolder}",
+      sourceMaps = true,
+    },
+  }
+  for _, ft in ipairs({ "javascript", "typescript", "javascriptreact", "typescriptreact" }) do
+    dap.configurations[ft] = configs
+  end
+end
+
 return {
   {
     "mfussenegger/nvim-dap",
@@ -140,6 +197,7 @@ return {
       vim.fn.sign_define("DapLogPoint", { text = "◆", texthl = "DapLogPoint" })
 
       require("dap-python").setup(debugpy_python())
+      setup_js(dap)
     end,
   },
 

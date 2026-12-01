@@ -46,7 +46,6 @@ return {
           dropbar = { enabled = true },
           gitsigns = true,
           harpoon = true,
-          illuminate = { enabled = true },
           indent_blankline = { enabled = true },
           mini = { enabled = true },
           native_lsp = {
@@ -60,7 +59,6 @@ return {
             },
           },
           neotree = true,
-          noice = true,
           notify = true,
           telescope = { enabled = true },
           treesitter = true,
@@ -83,7 +81,7 @@ return {
         background_colour = "#000000",
         fps = 60,
         render = "default",
-        timeout = 500,
+        timeout = 3000,
         top_down = true,
       })
 

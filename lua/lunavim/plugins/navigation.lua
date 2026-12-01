@@ -135,31 +135,31 @@ return {
         end,
         desc = "Harpoon menu",
       },
-      -- <leader>1-4 instead of <C-j/k/l/m>: those clashed with tmux/window
+      -- <leader>h1-h4 instead of <C-j/k/l/m>: those clashed with tmux/window
       -- navigation, and <C-m> is the same key as <CR> in a terminal.
       {
-        "<leader>1",
+        "<leader>h1",
         function()
           require("harpoon"):list():select(1)
         end,
         desc = "Harpoon File 1",
       },
       {
-        "<leader>2",
+        "<leader>h2",
         function()
           require("harpoon"):list():select(2)
         end,
         desc = "Harpoon File 2",
       },
       {
-        "<leader>3",
+        "<leader>h3",
         function()
           require("harpoon"):list():select(3)
         end,
         desc = "Harpoon File 3",
       },
       {
-        "<leader>4",
+        "<leader>h4",
         function()
           require("harpoon"):list():select(4)
         end,

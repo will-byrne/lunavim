@@ -20,7 +20,7 @@ brew "lazygit"
 brew "tree-sitter-cli"
 
 # Runtimes Mason needs to install tools
-brew "node"            # pyright, typescript-language-server, eslint, prettierd
+brew "node"            # pyright, vtsls, eslint, prettierd, js-debug
 brew "python@3.13"     # black, flake8, debugpy
 brew "openjdk@21"      # jdtls, checkstyle, google-java-format
 brew "rustup"          # run `rustup default stable` after, for rustfmt and cargo

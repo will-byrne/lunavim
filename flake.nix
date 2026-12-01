@@ -4,6 +4,13 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     nixCats.url = "github:BirdeeHub/nixCats-nvim";
+
+    # Plugins that aren't in nixpkgs. nixCats' standardPluginOverlay turns each
+    # `plugins-<name>` input into pkgs.neovimPlugins.<name>.
+    plugins-ts-error-translator = {
+      url = "github:dmmulroy/ts-error-translator.nvim";
+      flake = false;
+    };
   };
 
   # How this fits together:
@@ -54,7 +61,8 @@
               pyright
               ruff
               rust-analyzer
-              typescript-language-server
+              vtsls
+              yaml-language-server
             ];
 
             format = [
@@ -70,10 +78,13 @@
               shellcheck
               cpplint
               checkstyle
-              eslint_d
               selene
               statix
               python3Packages.flake8
+            ];
+
+            debug = [
+              vscode-js-debug
             ];
 
             test = [
@@ -150,6 +161,8 @@
               conform-nvim
               nvim-lint
               trouble-nvim
+              SchemaStore-nvim
+              pkgs.neovimPlugins.ts-error-translator
             ];
 
             debug = [
@@ -165,6 +178,7 @@
               neotest-plenary
               neotest-python
               neotest-vitest
+              neotest-jest
             ];
           };
         };
