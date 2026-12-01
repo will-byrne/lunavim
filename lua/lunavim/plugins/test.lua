@@ -10,6 +10,7 @@ return {
       "rcasia/neotest-java",
       "nvim-neotest/neotest-plenary",
       "nvim-neotest/neotest-python",
+      "nvim-neotest/neotest-jest",
       "marilari88/neotest-vitest",
     },
     config = function()
@@ -19,6 +20,7 @@ return {
           require("neotest-plenary"),
           require("neotest-python"),
           require("neotest-vitest"),
+          require("neotest-jest"),
         },
         output = { enabled = true, open_on_run = true },
         summary = { enabled = true },
