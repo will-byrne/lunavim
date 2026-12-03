@@ -88,6 +88,37 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+-- Markdown margin: a colorcolumn at 120, toggled with LunaVim.toggle_markdown_margin().
+local markdown_margin = "120"
+vim.g.lunavim_markdown_margin = true
+
+local function apply_markdown_margin(win)
+  vim.wo[win].colorcolumn = vim.g.lunavim_markdown_margin and markdown_margin or ""
+end
+
+vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
+  group = vim.api.nvim_create_augroup("lunavim_markdown_margin", { clear = true }),
+  callback = function(args)
+    local win = vim.api.nvim_get_current_win()
+    if vim.bo[args.buf].filetype == "markdown" then
+      apply_markdown_margin(win)
+    elseif vim.wo[win].colorcolumn == markdown_margin then
+      -- colorcolumn is window-local; clear it when a non-markdown buffer takes over the window.
+      vim.wo[win].colorcolumn = ""
+    end
+  end,
+})
+
+function LunaVim.toggle_markdown_margin()
+  vim.g.lunavim_markdown_margin = not vim.g.lunavim_markdown_margin
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "markdown" then
+      apply_markdown_margin(win)
+    end
+  end
+  notify(vim.g.lunavim_markdown_margin and "Markdown margin enabled" or "Markdown margin disabled", "Toggle")
+end
+
 -- Diagnostics ----------------------------------------------------------------
 vim.diagnostic.config({
   float = { border = "rounded" },

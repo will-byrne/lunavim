@@ -162,6 +162,9 @@ end, "Toggle Line Wrap")
 map("n", "<leader>uh", function()
   LunaVim.toggle_inlay_hints()
 end, "Toggle Inlay Hints")
+map("n", "<leader>um", function()
+  LunaVim.toggle_markdown_margin()
+end, "Toggle Markdown Margin")
 
 -- Editing
 map("v", "J", ":m '>+1<CR>gv=gv", "Move down when line is highlighted")
