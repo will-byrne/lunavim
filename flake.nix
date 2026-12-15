@@ -50,7 +50,7 @@
               bat
               lazygit
             ]
-            ++ lib.optional stdenv.isLinux wl-clipboard;
+            ++ lib.optional stdenv.hostPlatform.isLinux wl-clipboard;
 
             lsp = [
               clang-tools
