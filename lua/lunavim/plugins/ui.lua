@@ -60,6 +60,7 @@ return {
           },
           neotree = true,
           notify = true,
+          rainbow_delimiters = true,
           telescope = { enabled = true },
           treesitter = true,
           treesitter_context = true,
@@ -241,6 +242,15 @@ return {
         },
       },
     },
+  },
+
+  -- Rainbow brackets: colour matching delimiters by nesting depth (Tree-sitter based).
+  {
+    url = "https://gitlab.com/HiPhish/rainbow-delimiters.nvim",
+    name = "rainbow-delimiters.nvim",
+    event = { "BufReadPost", "BufNewFile" },
+    main = "rainbow-delimiters.setup",
+    opts = {},
   },
 
   {

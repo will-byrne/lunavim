@@ -112,6 +112,7 @@
               lualine-nvim
               nvim-notify
               indent-blankline-nvim
+              rainbow-delimiters-nvim
               fidget-nvim
               which-key-nvim
 
@@ -197,6 +198,17 @@
               ];
               hosts.python3.enable = true;
               hosts.node.enable = false;
+              # Neovim 0.13 renamed its desktop file to org.neovim.nvim.desktop,
+              # but nixCats' wrapper still expects nvim.desktop. Provide the old
+              # name until nixCats catches up.
+              neovim-unwrapped = pkgs.neovim-unwrapped.overrideAttrs (old: {
+                postInstall = (old.postInstall or "") + ''
+                  if [ -e $out/share/applications/org.neovim.nvim.desktop ] \
+                     && [ ! -e $out/share/applications/nvim.desktop ]; then
+                    ln -s org.neovim.nvim.desktop $out/share/applications/nvim.desktop
+                  fi
+                '';
+              });
             };
             categories = {
               general = true;
